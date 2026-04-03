@@ -1,0 +1,27 @@
+from core.browser import BrowserManager
+from core.actions import AirdropActions
+from core.logger import logger
+from config import settings
+
+def run_workflow():
+    browser = None
+    try:
+        browser = BrowserManager()
+        actions = AirdropActions(browser)
+        
+        logger.info(f"Điều hướng tới: {settings.TARGET_URL}")
+        browser.page.get(settings.TARGET_URL)
+        browser.page.wait.load_complete()
+        
+        # Thực hiện các giai đoạn
+        actions.execute_step_1()
+        actions.execute_step_2()
+        
+        logger.info("Hoàn thành quy trình Airdrop thành công!")
+        
+    except Exception as e:
+        logger.error(f"LỖI WORKFLOW: {str(e)}")
+    finally:
+        if browser:
+            logger.info("Hoàn tất. Đóng trình duyệt (hoặc giữ lại để kiểm tra).")
+            # browser.close()
