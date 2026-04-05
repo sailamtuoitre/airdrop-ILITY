@@ -11,7 +11,10 @@ def run_workflow():
         
         logger.info(f"Điều hướng tới: {settings.TARGET_URL}")
         browser.page.get(settings.TARGET_URL)
-        browser.page.wait.load_complete()
+        # Chờ trang load ổn định
+        import time
+        time.sleep(3)  # Chờ trang load
+        logger.info("Trang đã tải xong, bắt đầu quy trình...")
         
         # Thực hiện các giai đoạn
         actions.execute_step_1()

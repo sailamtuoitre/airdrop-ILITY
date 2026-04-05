@@ -1,73 +1,111 @@
-# Mô Tả Hệ Thống (System Description) - Auto Airdrop Tool
+# Mô Tả Hệ Thống (System Description) - Auto Airdrop Tool (V2 - Optimized)
 
 ## 1. Tổng quan hệ thống (Overview)
 
-**Mục đích:** Hệ thống được xây dựng nhằm mục đích tự động hóa quá trình tương tác và claim airdrop trên nền tảng [https://hub.ility.xyz/trade](https://hub.ility.xyz/trade). 
+**Mục đích:** Hệ thống tự động hóa hoàn toàn quy trình tương tác và claim airdrop trên [https://hub.ility.xyz/trade](https://hub.ility.xyz/trade), tích hợp sâu với trình duyệt Genlogin.
 
 **Công nghệ lõi:**
 - **Ngôn ngữ:** Python 3.9+
-- **Thư viện điều khiển trình duyệt:** `DrissionPage`.
+- **Thư viện điều khiển:** `DrissionPage`. Sử dụng cơ chế điều khiển trình duyệt hiện đại (CDP), không phụ thuộc WebDriver, giúp vượt qua các rào cản anti-bot (Cloudflare, v.v.).
 
-**Đặc điểm nổi bật:**
-- **Mô phỏng hành vi thực:** Hệ thống thực hiện các thao tác click, nhập liệu dựa trên bộ định vị (XPath) được cấu hình sẵn.
-- **Sinh dữ liệu động:** Hỗ trợ tạo tên người dùng ngẫu nhiên và các đoạn văn bản mô tả ngẫu nhiên.
-- **Xử lý tệp tin:** Tự động tạo và upload ảnh đại diện (avatar).
+**Tính năng nâng cao (Rà soát V2):**
+- **Smart Interaction:** Tự động cuộn (`scroll.to_see()`) tới phần tử trước khi thao tác. Cơ chế **Smart Click** tự động chuyển sang JavaScript click nếu click chuột thông thường bị che khuất.
+- **Anti-Bot Evasion:** Vô hiệu hóa `AutomationControlled` và các cờ nhận diện bot của trình duyệt.
+- **Automated Genlogin Auth:** Thay thế Token tĩnh bằng cơ chế đăng nhập Username/Password tự động để lấy Token mới nhất và khởi chạy Profile ID theo yêu cầu.
 
 ---
 
 ## 2. Kiến trúc thư mục (Directory Structure)
 
+Dự án được tinh gọn, loại bỏ các thành phần dư thừa để tránh xung đột:
+
 ```text
 airdrop_tool/
-├── .env                    # (Bỏ qua trên git) Chứa cấu hình nhạy cảm.
-├── .env.example            # Mẫu file cấu hình môi trường.
-├── requirements.txt        # Thư viện Python cần thiết.
-├── main.py                 # Entry point để khởi chạy công cụ.
-├── SYSTEM_DESCRIPTION.md   # Tài liệu mô tả kiến trúc hệ thống (file này).
+├── .env                    # Cấu hình tài khoản, Profile ID và môi trường.
+├── .gitignore              # Bảo vệ các file nhạy cảm (.env, logs, __pycache__).
+├── main.py                 # Entry point khởi chạy toàn bộ hệ thống.
+├── SYSTEM_DESCRIPTION.md   # Tài liệu mô tả hệ thống (file này).
 ├── config/                 
-│   └── settings.py         # Quản lý cấu hình, định nghĩa XPath.
+│   └── settings.py         # Quản lý tập trung XPath (Locators) và cấu hình toàn cục.
 ├── core/
-│   ├── browser.py          # Lớp quản lý trình duyệt.
-│   ├── actions.py          # Hành động cụ thể từng bước.
-│   ├── workflow.py         # Điều phối luồng chạy chính.
-│   └── logger.py           # Logging hệ thống.
+│   ├── browser.py          # BrowserManager: Quản lý kết nối Genlogin và các hàm Smart Click/Input.
+│   ├── genlogin.py         # GenloginAuth: Tự động đăng nhập API và quản lý Profile.
+│   ├── actions.py          # AirdropActions: Logic nghiệp vụ chi tiết cho bước 1 và bước 2.
+│   ├── workflow.py         # Bộ điều phối luồng (Orchestrator).
+│   └── logger.py           # Hệ thống ghi log (Console + File).
 ├── utils/
-│   ├── random_data.py      # Sinh dữ liệu ngẫu nhiên.
-│   └── file_upload.py      # Tiện ích xử lý file và ảnh.
-├── logs/                   # Log file.
-└── temp_images/            # Ảnh mẫu tạm thời.
+│   ├── random_data.py      # Sinh tên và nội dung văn bản (<240 từ) ngẫu nhiên.
+│   └── file_upload.py      # Tự động tạo ảnh đại diện placeholder (Pillow).
+├── logs/                   # Lưu trữ lịch sử chạy (airdrop_tool.log).
+└── temp_images/            # Lưu trữ ảnh tạm thời để upload.
 ```
 
 ---
 
 ## 3. Luồng xử lý chính (Main Workflow)
 
-1. **Khởi tạo:** Mở trình duyệt, truy cập `https://hub.ility.xyz/trade`.
-2. **Giai đoạn B1:** 
-   - 1.1: Click Main Button.
-   - 1.2: Nhập Tên ngẫu nhiên.
-   - 1.3: Upload Ảnh profile (sinh tự động nếu chưa có).
-   - 1.4-1.6: Thực hiện các click xác nhận.
-3. **Giai đoạn B2:**
-   - 2.1-2.3: Mở section, tick checkbox, nhấn Next.
-   - 2.4: Nhập Mô tả ngẫu nhiên (< 240 ký tự).
-   - 2.5: Nhấn Submit hoàn tất.
+### Giai đoạn 0: Khởi động (Pre-init)
+1. Script thực hiện login vào Genlogin API bằng **Username/Password**.
+2. Lấy Access Token và gửi lệnh **Start Profile** cho ID tương ứng.
+3. Trình duyệt mở ra, `DrissionPage` kết nối thông qua địa chỉ Remote Debugging.
+
+### Giai đoạn 1: Cập nhật Profile (Step 1)
+- **1.1 - 1.2:** Mở menu, sinh và nhập **Tên ngẫu nhiên** (6-10 ký tự).
+- **1.3:** Tự động tạo ảnh màu ngẫu nhiên (nếu chưa có) và thực hiện **Upload** thông qua cơ chế `set.upload_files()`.
+- **1.4 - 1.6:** Thực hiện chuỗi xác nhận hoàn tất thông tin cá nhân.
+
+### Giai đoạn 2: Tương tác nội dung (Step 2)
+- **2.1 - 2.3:** Mở phần đăng bài, tick checkbox chấp thuận và chuyển bước.
+- **2.4:** Sinh nội dung mô tả crypto ngẫu nhiên và nhập vào `textarea` (Sử dụng `clear()` và `input()`).
+- **2.5:** Click **Submit** để gửi dữ liệu lên hệ thống.
 
 ---
 
-## 4. Hướng dẫn cài đặt và chạy (Setup & Run)
+## 4. Cơ chế tương tác thông minh (Smart Mechanism)
 
-**Yêu cầu:** Python 3.9+ và Chrome/Chromium.
+### 4.1. BrowserManager (`core/browser.py`)
+- **wait_and_click:**
+    1. Chờ phần tử hiển thị.
+    2. Cuộn phần tử vào vùng nhìn thấy.
+    3. Click chuột. Nếu lỗi, click bằng JavaScript (`by_js=True`).
+- **wait_and_input:**
+    1. Click để focus.
+    2. Xóa sạch nội dung cũ bằng `clear()`.
+    3. Nhập dữ liệu mới.
 
-1. **Cài đặt thư viện:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 4.2. Genlogin Auth (`core/genlogin.py`)
+- Tự động hóa hoàn toàn việc quản lý phiên đăng nhập Genlogin.
+- Trả về địa chỉ Debug để trình duyệt kết nối trực tiếp vào Profile đang chạy, giữ nguyên session và cookie của người dùng.
 
-2. **Cấu hình môi trường:**
-   - Copy `.env.example` thành `.env` và sửa thông tin nếu cần.
+---
 
-3. **Chạy tool:**
-   ```bash
-   python main.py
-   ```
+## 5. Cấu hình (.env)
+
+Hệ thống yêu cầu các thông tin sau trong file `.env`:
+
+```ini
+GENLOGIN_USERNAME=email@example.com
+GENLOGIN_PASSWORD=mat_khau_cua_ban
+GENLOGIN_PROFILE_ID=25840666  # ID profile thực tế của bạn
+
+HEADLESS=False
+TIMEOUT=15
+DEFAULT_AVATAR_PATH=temp_images/default_avatar.png
+```
+
+---
+
+## 6. Xử lý lỗi và An toàn dữ liệu
+
+- **Logging:** Mọi bước đi của bot đều được ghi lại với nhãn thời gian và mức độ quan trọng (INFO, WARNING, ERROR).
+- **Graceful Shutdown:** Luôn đảm bảo tài nguyên được giải phóng khi kết thúc quy trình hoặc gặp lỗi ngoại lệ.
+- **Git Safety:** File `.gitignore` được thiết lập nghiêm ngặt để không bao giờ đẩy thông tin đăng nhập cá nhân lên các kho lưu trữ công khai.
+
+---
+
+## 7. Hướng dẫn chạy nhanh
+
+1. Cài đặt Python 3.9+.
+2. Cài đặt thư viện: `pip install DrissionPage requests python-dotenv Pillow`.
+3. Điền thông tin vào `.env`.
+4. Chạy lệnh: `python main.py`.
