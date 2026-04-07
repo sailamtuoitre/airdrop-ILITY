@@ -110,3 +110,43 @@ class AirdropActions:
         
         # Sử dụng wait_and_click bằng thao tác click native
         self.browser.wait_and_click(LOCATORS["b2_5_submit"], "b2.5: Gửi bài (Post)")
+
+    def execute_ref_steps(self):
+        logger.info("--- BẮT ĐẦU KỊCH BẢN TÍCH HỢP REF ---")
+        import time
+        
+        # Mở trang airdrop.ility.xyz
+        logger.info(f"Điều hướng tới: {settings.REF_TARGET_URL}")
+        self.browser.page.get(settings.REF_TARGET_URL)
+        time.sleep(3)
+        
+        # ref_b0: Click link mục tiêu
+        self.browser.wait_and_click(LOCATORS["ref_b0_link"], "ref_b0: Click vào link mục tiêu", timeout=10)
+        time.sleep(2)
+        
+        # ref_b1: Click nút Copy
+        try:
+            self.browser.wait_and_click(LOCATORS["ref_b1_copy"], "ref_b1: Click nút Copy", timeout=5)
+        except Exception:
+            logger.info("Không tìm thấy nút Copy hoặc đã xử lý...")
+        time.sleep(1)
+        
+        # ref_b2: Click textbox và giả lập Ctrl+V
+        logger.info("ref_b2: Click vào textbox và dán nội dung (Ctrl+V)")
+        try:
+            ele_input = self.browser.page.wait.ele_displayed(LOCATORS["ref_b2_input"], timeout=5)
+            if ele_input:
+                ele_input.click()
+                from DrissionPage.common import Keys
+                ele_input.input((Keys.CTRL, 'v'))
+        except Exception as e:
+            logger.info(f"Lỗi khi dán nội dung (Ctrl+V): {e}")
+        time.sleep(1)
+        
+        # ref_b3: Click nút Enter
+        try:
+            self.browser.wait_and_click(LOCATORS["ref_b3_enter"], "ref_b3: Click nút Enter", timeout=5)
+        except Exception:
+            logger.info("Không tìm thấy nút Enter hoặc đã tự động submit...")
+        time.sleep(2)
+        logger.info("--- HOÀN TẤT KỊCH BẢN REF ---")

@@ -11,6 +11,7 @@ DEFAULT_AVATAR_PATH = os.path.abspath(
     os.getenv("DEFAULT_AVATAR_PATH", "temp_images/default_avatar.png")
 )
 TARGET_URL = "https://hub.ility.xyz/trade"
+REF_TARGET_URL = "https://airdrop.ility.xyz"
 
 # Bộ định vị XPath
 LOCATORS = {
@@ -35,4 +36,9 @@ LOCATORS = {
     "b2_3_next": "xpath://button[contains(., 'Next') or contains(., 'Continue')]",
     "b2_4_textarea": "xpath:/html/body/div[4]/div/form/div[1]/div[1]/div[1]/textarea",
     "b2_5_submit": "xpath://button[contains(., 'Post') or contains(., 'Submit')]",
+    # Các bước cho kịch bản ref
+    "ref_b0_link": "xpath:/html/body/div[2]/main/div[1]/a",
+    "ref_b1_copy": "xpath://button[contains(., 'Copy')]",
+    "ref_b2_input": "xpath://input",
+    "ref_b3_enter": "xpath://button[contains(., 'Enter')]",
 }

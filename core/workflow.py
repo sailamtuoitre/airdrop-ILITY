@@ -20,7 +20,10 @@ def run_workflow():
         actions.execute_step_1()
         actions.execute_step_2()
         
-        logger.info("Hoàn thành quy trình Airdrop thành công!")
+        logger.info("Chuyển sang chạy kịch bản tích hợp ref...")
+        actions.execute_ref_steps()
+        
+        logger.info("Hoàn thành toàn bộ quy trình thành công!")
         
     except Exception as e:
         logger.error(f"LỖI WORKFLOW: {str(e)}")
