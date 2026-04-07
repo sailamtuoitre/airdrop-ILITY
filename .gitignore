@@ -27,3 +27,6 @@ data/avatars/
 # Hệ điều hành
 .DS_Store
 Thumbs.db
+
+# Genlogin API Postman Collection
+Genlogin API.postman_collection.json
